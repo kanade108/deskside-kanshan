@@ -64,20 +64,17 @@
     data.rows.push(row);
     return row;
   }
-  function isLocalService() {
-    return location.protocol === 'http:' && ['127.0.0.1','localhost','[::1]'].includes(location.hostname);
-  }
   async function lookup(input) {
-    if (!isLocalService()) throw Error('网页版可在知乎原站查询实时内容。');
+    const endpoint = document.querySelector('meta[name="kanshan-zhihu-api"]')?.content || '/api/zhihu/query';
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 35000);
     try {
-      const response = await fetch('/api/zhihu/query', {
+      const response = await fetch(endpoint, {
         method:'POST',credentials:'omit',redirect:'error',cache:'no-store',signal:controller.signal,
-        headers:{'Content-Type':'application/json','X-Kanshan-Web':'1'},body:JSON.stringify(input),
+        referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json','X-Kanshan-Web':'1'},body:JSON.stringify(input),
       });
       if (!(response.headers.get('Content-Type') || '').includes('application/json'))
-        throw Error('本机未连接知乎查询服务，可以打开知乎原站。');
+        throw Error('知乎查询服务暂时不可用，请稍后重试。');
       const result = await response.json();
       if (!response.ok || !Array.isArray(result.entries)) throw Error(result.error || '知乎服务未返回可读内容。');
       const seen = new Set(), entries = [];
@@ -92,8 +89,8 @@
       }
       return entries;
     } catch (error) {
-      if (controller.signal.aborted) throw Error('知乎查询超时，可以重试或打开原站。');
-      if (error instanceof TypeError) throw Error('暂时连接不到本机知乎服务，可以打开知乎原站。');
+      if (controller.signal.aborted) throw Error('知乎查询超时，请重试。');
+      if (error instanceof TypeError) throw Error('暂时连接不到知乎查询服务，请稍后重试。');
       throw error;
     } finally { clearTimeout(timeout); }
   }
@@ -110,22 +107,15 @@
     if (mode === 'example') return change(data => openQuestion(data, sampleDiscussion.question, true));
     if (mode === 'discover') {
       const skipped = new Set(excludeUrls.map(questionURL));
-      let entries, sourceDescription;
-      if (isLocalService()) {
-        entries = await lookup(topic ? {mode:'search',query:topic} : {mode:'hot'});
-      } else {
-        entries = [sampleDiscussion.question, ...read().notes];
-        if (topic) entries = entries.filter(e => e.title.toLocaleLowerCase().includes(topic.toLocaleLowerCase()));
-        sourceDescription = '从收录示例和你收藏的知乎问题中挑选。';
-      }
+      const entries = await lookup(topic ? {mode:'search',query:topic} : {mode:'hot'});
       const questions = [];
       for (const item of entries) {
-        const url = questionURL(item.url);
+        const url = item.questionUrl || questionURL(item.url);
         if (!url || skipped.has(url)) continue;
         skipped.add(url);
         questions.push({title:item.title,url});
       }
-      return change(data => add(data,{kind:'zhihu',mode,query:topic,sourceDescription,entries:questions.slice(0,5)}));
+      return change(data => add(data,{kind:'zhihu',mode,query:topic,entries:questions.slice(0,5)}));
     }
     if (mode !== 'search' && mode !== 'hot') throw Error('请选择搜索、热榜或收录讨论。');
     const entries = await lookup(mode === 'search' ? {mode,query:topic} : {mode});
