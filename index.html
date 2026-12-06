@@ -1,29 +1,428 @@
 <!doctype html>
-<html lang="zh-CN"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#263f36"><meta name="referrer" content="no-referrer">
-<title>桌边有山 · 网页版</title><meta name="description" content="和刘看山一起安排日程、回看时间足迹，在手帐里记下今天的进展。"><link rel="icon" href="assets/kanshan.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="journal.css"><link rel="stylesheet" href="model.css">
-<link rel="stylesheet" href="community.css"><script defer src="web-companion.js"></script>
-<script defer src="example.js"></script><script defer src="landscape.js"></script><script defer src="web-intent.js"></script><script defer src="web-journal.js"></script><script defer src="web-model.js"></script><script defer src="web-community.js"></script><script defer src="day.js"></script>
-</head><body><a class="skip" href="#workspace">跳到手帐正文</a>
-<div class="shell">
-<aside id="rail" class="rail">
-<a class="brand" href="#today"><span class="seal" aria-hidden="true">山</span><span>桌边有山<small>看山手帐 · 网页版</small></span></a>
-<nav aria-label="手帐目录">
-<a href="#today" data-route="today"><i>日</i>日程手帐</a><a href="#goals" data-route="goals"><i>行</i>目标与打卡</a><a href="#footprints" data-route="footprints"><i>时</i>时间足迹</a><a href="#letters" data-route="letters"><i>信</i>看山来信</a><a href="#community" data-route="community"><i>知</i>知乎讨论</a><a href="#screen" data-route="screen"><i>观</i>画面观察</a>
-</nav><div class="railfoot"><a href="#settings" data-route="settings"><i>⚙</i>偏好设置</a><a class="download" href="https://github.com/kanade108/deskside-kanshan/releases/download/v0.2.7/KanshanDesk-0.2.7-Windows-x64.zip" title="下载后解压，打开「桌边有山.exe」">下载 Windows 桌面版 ↗</a><div class="imprint"><span class="tinyseal">看山</span> 网页版 <span id="editionInfo">0.2.7</span></div></div></aside>
-<div class="desk"><header class="top"><button id="navtoggle" class="plain mobile" aria-label="展开手帐目录" aria-controls="rail" aria-expanded="false">☰</button><span>我的桌面 <span class="slash">/</span> <strong id="breadcrumb">日程手帐</strong></span><a class="headchat" href="#letters">和看山聊聊 ↗</a></header>
-<main id="workspace" tabindex="-1">
-<section id="home" aria-label="日程手帐">
-<header class="cover"><div class="covercopy"><small class="folio">FIELD JOURNAL / <span id="cover-year"></span></small><h1>日程手帐<span class="titlemark" aria-hidden="true">山</span></h1><span id="coverdate"></span></div><div class="land" aria-hidden="true"><canvas id="landscape"></canvas><img src="assets/kanshan.png" alt=""></div></header>
-<section id="day-distribution" aria-label="所选日期时间分布"><div class="sectionhead"><h2 id="distribution-title">今日时间分布</h2><small id="distribution-total"></small></div><div id="distribution-bar" class="distline"></div><div id="distribution-legend" class="legend"></div></section>
-<div class="datehead"><h2 id="month"></h2><div><button id="back" class="textbtn" aria-label="上一周">‹</button><button id="today" class="textbtn">回到今天</button><button id="next" class="textbtn" aria-label="下一周">›</button></div></div>
-<div id="week" class="week" aria-label="选择待办日期"></div>
-<div class="columns"><section><div class="sectionhead"><h2 id="listtitle">今日待办</h2><button id="add-task" class="inkbtn">＋ 记一件事</button></div><div id="tasks"></div></section>
-<aside class="time-note"><div class="sectionhead"><h2>时间小记</h2><a href="#footprints" aria-label="打开时间足迹">↗</a></div><div class="minutes"><b id="minutes">0</b> 分钟</div><p id="time-note"></p><a href="#footprints">打开时间足迹 ↗</a></aside></div>
-</section>
-<section id="panel" hidden></section></main></div></div>
-<button id="pet" class="pet" aria-label="和刘看山聊天" title="和刘看山聊天"><span id="pet-label">聊聊</span><img src="assets/kanshan.png" alt=""></button>
-<dialog id="task-dialog"><form id="task-form"><header class="sectionhead"><h2 id="task-heading">记一件事</h2><button data-close class="textbtn" type="button" aria-label="关闭">×</button></header>
-<label>事项<input id="task-title" maxlength="120" required placeholder="想记住什么？"></label><label>安排时间 <small>可留空</small><input id="task-due" type="datetime-local"></label>
-<div class="dialog-actions"><button id="remove-task" class="textbtn danger" hidden type="button">删除这项</button><button class="inkbtn">保存到手帐</button></div></form></dialog>
-<div id="notice" role="status" hidden></div></body></html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <base href="./ui/" />
+    <meta name="kanshan-version" content="0.2.7" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src 'self'; base-uri 'self'; form-action 'none'" />
+    <link rel="icon" href="mountain.png" />
+    <link rel="stylesheet" href="../web/browser-shell.css" />
+    <link rel="stylesheet" href="../web/browser-pet.css" />
+    <script defer src="../web/web-intent.js"></script>
+    <script defer src="../web/example.js"></script>
+    <script defer src="../web/web-companion.js"></script>
+    <script defer src="../web/zhihu-discussion.js"></script>
+    <script defer src="../web/browser-journal.js"></script>
+    <script defer src="../web/browser-companion.js"></script>
+    <script defer src="../web/browser-community.js"></script>
+    <script defer src="../web/browser-bridge.js"></script>
+    <title>桌边有山 · 看山手帐</title>
+    <link rel="stylesheet" href="desk.css" />
+    <script defer src="sprite.js"></script>
+    <script defer src="landscape.js"></script>
+    <script defer src="shared.js"></script>
+    <script defer src="goal-poster.js"></script>
+    <script defer src="goals.js"></script>
+    <script defer src="codex-jobs.js"></script>
+    <link rel="stylesheet" href="goals.css" />
+    <link rel="stylesheet" href="codex-jobs.css" />
+    <script defer src="time-use.js"></script>
+    <script defer src="zhihu-account.js"></script>
+    <script defer src="desktop-community.js"></script>
+    <script defer src="desktop-screen.js"></script>
+    <link rel="stylesheet" href="desktop-screen.css" />
+    <link rel="stylesheet" href="desktop-community.css" />
+    <link rel="stylesheet" href="journal-pages.css" />
+    <script defer src="desk.js"></script>
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="rail">
+        <div class="mountain-mark" aria-hidden="true">
+          <img src="mountain.png" alt="" width="33" height="33" />
+        </div>
+        <nav aria-label="手帐目录">
+          <button data-route="today" aria-label="日程手帐" aria-current="page" class="active">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7.5 3v4m9-4v4M3 10h18m-13 4h3m-3 3h6"/></svg><span>日程手帐</span>
+          </button>
+          <button data-route="goals" aria-label="目标与打卡">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 10a9 9 0 1 1-6.7-6.8m2 7.3a4.5 4.5 0 1 1-3.2-3"/><path d="m12 12 7.5-7.5m-1.3-2v3.3h3.3"/></svg><span>目标与打卡</span>
+          </button>
+          <button data-route="activity" aria-label="时间足迹">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="7" cy="11" rx="2.8" ry="4.7" transform="rotate(-15 7 11)"/><path d="M6.6 18c.3 2 1.3 2.9 2.4 2.6 1.2-.3 1.5-1.4 1.2-3"/><ellipse cx="16.5" cy="7.3" rx="2.6" ry="4.4" transform="rotate(16 16.5 7.3)"/><path d="M14 13.4c-.4 1.9 0 3 1.1 3.3 1.1.3 2-.7 2.4-2.3"/></svg><span>时间足迹</span>
+          </button>
+          <button data-route="letters" aria-label="看山来信">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.7" y="5" width="18.6" height="14" rx="3"/><path d="m3.8 7 7 5.1a2 2 0 0 0 2.4 0l7-5.1"/></svg><span>看山来信</span>
+          </button>
+          <button data-route="community" aria-label="知乎讨论">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.8 12c0 3.2-2.8 5.5-6.5 5.5a8 8 0 0 1-2.8-.5l-4 1.4 1.3-3.4a5.2 5.2 0 0 1-1-3c0-3.2 2.9-5.6 6.5-5.6s6.5 2.4 6.5 5.6Z"/><path d="M11.6 4.4a7.4 7.4 0 0 1 3-.6c3.8 0 6.8 2.4 6.8 5.5 0 1.3-.5 2.4-1.2 3.3l1 2.8-3-.9"/></svg><span>知乎讨论</span>
+          </button>
+          <button data-route="screen" aria-label="画面观察">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13.5" rx="2.7"/><path d="M12 17.5V21m-4 0h8m-9-11s2-3 5-3 5 3 5 3-2 3-5 3-5-3-5-3Z"/><circle cx="12" cy="10" r=".9" fill="currentColor" stroke="none"/></svg><span>画面观察</span>
+          </button>
+        </nav>
+        <div class="railfoot">
+          <button data-route="settings" aria-label="偏好设置">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 3-.5 2-1.7.9-2-.7-2.1 3.5 1.5 1.4v2l-1.5 1.5 2.1 3.5 2-.6 1.7 1 .5 2h4l.5-2 1.7-1 2 .6 2.1-3.5-1.5-1.5v-2l1.5-1.4-2.1-3.5-2 .7-1.7-.9L14 3Z"/><circle cx="12" cy="11.6" r="3"/></svg><span>偏好设置</span>
+          </button>
+        </div>
+      </aside>
+      <main>
+        <header class="top">
+          <div class="app-heading"><b>桌边有山</b><span class="header-rule" aria-hidden="true"></span><span id="crumb">日程手帐</span></div>
+          <div id="communityToolbar" role="group" aria-label="知乎讨论导航">
+            <form id="communityForm" class="community-form" role="search" aria-label="搜索知乎">
+              <input id="communityTopic" aria-label="搜索知乎" type="search" maxlength="180" placeholder="搜索知乎…" autocomplete="off" />
+              <button type="submit" value="search" aria-label="搜索知乎" title="搜索知乎"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
+            </form>
+            <button type="button" id="communitySwitch" class="textbtn">换个问题</button>
+            <select id="communityHistory" aria-label="选择知乎历史记录">
+              <option value="">历史讨论</option>
+              <option value="home">话题首页</option>
+            </select>
+          </div>
+          <div id="communityAuth" hidden></div>
+          <button id="quick" class="textbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5c0 4-3.6 7-8.1 7-1.1 0-2.2-.2-3.2-.6l-4.2 1.3 1.1-3.7A6.4 6.4 0 0 1 4 11.5c0-4 3.6-7 8-7s8 3 8 7Z"/><path d="M8.5 11.5h.01m3.5 0h.01m3.5 0h.01"/></svg>和看山聊聊</button>
+        </header>
+        <div class="scroll">
+          <section id="today" class="page">
+            <header class="journal-heading">
+              <div><h1>日程手帐</h1><p id="coverdate"></p></div>
+              <div class="land" aria-hidden="true">
+                <canvas id="landscape"></canvas
+                ><canvas class="hillpet" data-kanshan width="193" height="276"></canvas>
+              </div>
+            </header>
+            <div class="day-overview">
+              <div class="day-duration">
+                <small>已记录</small>
+                <div class="minutes"><span id="timeAmount">0</span> <small id="timeUnit">分钟</small></div>
+                <div id="observeHint"></div>
+              </div>
+              <div class="day-distribution">
+                <section id="agendaUse" class="time-use" aria-label="所选日期时间分布"></section>
+                <button id="openObserve" class="textbtn">查看时间足迹 ↗</button>
+              </div>
+            </div>
+            <div class="journal-calendar"><div class="weekhead">
+              <span id="month"></span>
+              <div>
+                <button id="back" class="bare" aria-label="上一周">‹</button
+                ><button id="thisWeek" class="textbtn">回到今天</button
+                ><button id="forward" class="bare" aria-label="下一周">›</button>
+              </div>
+            </div>
+            <div id="week" class="week"></div></div>
+              <section class="agenda journal-panel">
+                <div class="sectionhead">
+                  <div class="journal-section-title"><h2 id="agendaTitle">今日待办</h2><small id="agendaProgress"></small></div>
+                  <button id="add" class="inkbtn">＋ 记一件事</button>
+                </div>
+                <div id="items"></div>
+              </section>
+          </section>
+          <section id="activity" class="page" hidden>
+            <header class="journal-heading">
+              <h1>时间足迹</h1>
+              <div class="journal-controls">
+                <label class="log-date"><span>日期</span><input id="reportDate" type="date" /></label>
+                <button id="observeBtn" class="inkbtn">开启活动记录</button>
+              </div>
+            </header>
+            <div class="log-overview">
+              <section id="activityUse" class="time-use" aria-label="所选日期时间分布"></section>
+              <div class="log-tools">
+                <span id="recordState"></span>
+                <details id="captureDetails">
+                  <summary>记录详情</summary>
+                  <div><small id="screenStatus"></small><small id="memoryStatus"></small></div>
+                </details>
+                <span id="visualHistory" hidden><button class="textbtn" type="button" id="browseFrames">回看画面 ↗</button></span>
+              </div>
+            </div>
+            <p id="recordIssue" class="record-issue" role="status" hidden></p>
+            <div class="focusline">
+              <strong id="focusLabel"></strong><button id="focusBtn" class="textbtn"></button
+              ><button id="restBtn" class="textbtn" hidden></button>
+            </div>
+            <section class="journal-panel activity-periods"><div class="sectionhead loghead">
+              <div class="journal-section-title"><h2>活动时段</h2><small id="periodCount"></small></div>
+              <div class="view-switch" role="group" aria-label="足迹显示方式">
+                <button type="button" data-footprint="compact">精简</button>
+                <button type="button" data-footprint="detail">详细</button>
+              </div>
+            </div>
+            <div id="logs"></div></section>
+          </section>
+          <section id="letters" class="page" hidden>
+            <h1>看山来信</h1>
+            <nav class="letter-pages" id="letterPages" aria-label="来信翻页" hidden>
+              <button type="button" class="textbtn" id="earlierLetters">← 更早来信</button>
+              <button type="button" class="textbtn" id="newerLetters">较新来信 →</button>
+              <button type="button" class="textbtn" id="latestLetters">回到最新</button>
+            </nav>
+            <div id="lettersList" class="letters"></div>
+            <details id="fileHistory" hidden><summary>以前的文件整理</summary><div id="fileHistoryList"></div></details>
+            <button id="reply" class="inkbtn">和看山聊聊 ↗</button>
+          </section>
+          <section id="screen" class="page" hidden>
+            <h1>画面观察</h1>
+            <div class="screen-work">
+              <header class="screen-heading"><h2>看一眼画面</h2><button type="button" id="selectRegion" class="inkbtn">选择画面</button></header>
+              <p id="screenSelection" aria-live="polite">选择一个窗口或显示器，可以保留整幅画面，也可以圈选一部分。</p>
+              <figure id="screenFigure" hidden><div id="screenPreviewImage"></div><figcaption>预览期间暂停后台取图。</figcaption></figure>
+              <div id="screenInput" hidden>
+                <label for="screenQuestion">想问看山什么？</label>
+                <textarea id="screenQuestion" rows="2" maxlength="600" placeholder="例如，总结这页的要点"></textarea>
+                <div class="screen-actions"><button type="button" class="inkbtn" id="screenRead">发送画面并提问</button>
+                <button type="button" class="textbtn" id="screenRemove">移除画面</button></div>
+              </div>
+              <p class="hint" id="screenReceiver"></p>
+              <button type="button" class="textbtn" id="screenModel">连接图片模型 ↗</button>
+              <p id="screenAnswer" class="screen-result" aria-live="polite" hidden></p>
+            </div>
+            <div class="screen-work">
+              <header class="screen-heading"><h2>后台观察</h2><button type="button" class="textbtn" id="screenToggle"></button></header>
+              <p id="screenAutoState"></p><p class="hint" id="screenAutoLast" hidden></p>
+              <div class="screen-actions"><button type="button" id="screenPreferences" class="textbtn">调整观察方式 ↗</button>
+                <button type="button" id="screenPrivacy" class="textbtn">管理图片授权 ↗</button>
+                <button type="button" id="screenRecall" class="textbtn">查看时间足迹 ↗</button></div>
+            </div>
+          </section>
+          <dialog id="sourcePicker" aria-labelledby="sourceHeading">
+            <h2 id="sourceHeading">选择观察画面</h2>
+            <label for="sourceChoice">窗口或显示器</label><select id="sourceChoice"></select>
+            <p class="hint" id="sourceStatus" aria-live="polite"></p>
+            <div class="screen-actions"><button id="sourceRefresh" type="button" class="textbtn">刷新</button>
+              <button id="sourceCancel" type="button" class="textbtn">取消</button>
+              <button id="sourceUse" type="button" disabled>圈选一部分</button>
+              <button id="sourceWhole" type="button" class="inkbtn" disabled>选整个画面</button></div>
+          </dialog>
+          <section id="goals" class="page" hidden></section>
+          <section id="community" class="page" hidden>
+            <div class="community-heading">
+              <h1 id="communityTitle">知乎讨论</h1>
+              <button id="communityFullTitle" type="button" aria-controls="communityTitle" aria-expanded="false" hidden>展开标题</button>
+            </div>
+            <div id="communityStart">
+              <div class="community-welcome">
+                <div>
+                  <h2>今天想聊什么？</h2>
+                  <p>挑一道知乎问题，读读不同的回答，再和看山聊聊你的想法。</p>
+                </div>
+                <div id="communityWelcomePet"><span id="communityPortrait" aria-hidden="true"><img data-kanshan-portrait src="discussion-fox.png" width="320" height="249" alt="" /></span></div>
+              </div>
+              <div class="community-actions community-discover">
+                <button id="communityHot" type="button" class="textbtn">看知乎热榜</button>
+                <button id="communityExample" type="button" class="textbtn">体验离线讨论示例</button>
+              </div>
+            </div>
+            <button id="communityReturn" type="button" class="textbtn" hidden>← 返回刚才的讨论</button>
+            <p id="communityStatus" role="status" aria-live="polite" hidden></p>
+            <button id="communityExternal" type="button" class="textbtn" hidden>去知乎查看 ↗</button>
+            <div id="communityCards"></div>
+          </section>
+          <section id="settings" class="page" hidden>
+            <div class="settings-heading"><h1>偏好设置</h1><small id="editionInfo">网页版</small><a class="textbtn web-download" href="https://github.com/kanade108/deskside-kanshan/releases/download/v0.2.7/KanshanDesk-0.2.7-Windows-x64.zip">下载 Windows 版 ↗</a></div>
+            <details id="personaDetails" class="pref-fold"><summary>陪伴方式与性格</summary>
+            <form id="personaForm">
+              <fieldset>
+                <legend hidden>陪伴方式与性格</legend>
+                <div class="persona-pair">
+                  <label>陪伴方式（何时主动提醒）<select id="personaMode"></select></label>
+                  <label>说话性格<select id="personaTone"></select></label>
+                </div>
+                <label>自定义人设<textarea id="personaCustom" rows="2" maxlength="500" placeholder="例如：像一起赶作业的室友，叫我阿程。可以吐槽剧情，别吐槽我。"></textarea></label>
+                <small>保存后使用这里的最新内容。陪伴方式控制主动提醒，说话性格和自定义人设控制表达。</small>
+                <div class="persona-actions">
+                  <button id="savePersona" class="inkbtn" type="submit">保存人设</button>
+                  <button id="previewPersona" class="textbtn" type="button" aria-describedby="personaExample">试聊一句 ↗</button>
+                  <small id="personaStatus" role="status"></small>
+                </div>
+                <small id="personaExample">试聊情境：原打算休息十分钟再写报告，视频已经看了二十分钟。</small>
+                <p id="personaReply" hidden aria-live="polite"></p>
+              </fieldset>
+            </form></details>
+            <details class="pref-fold"><summary>桌宠右键菜单</summary>
+              <fieldset id="menuPrefs">
+                <legend>显示的快捷操作</legend>
+                <small>勾选后立即显示在桌宠和托盘菜单中。</small>
+                <div id="menuOptions"></div>
+                <button type="button" class="textbtn" id="resetMenu">恢复默认菜单</button>
+                <small id="menuStatus" role="status"></small>
+              </fieldset>
+            </details>
+            <form id="prefs">
+              <fieldset>
+                <legend>计划提醒</legend>
+                <label>启动时说说今天的计划<select id="planOnStart">
+                  <option value="daily">每天首次启动时</option>
+                  <option value="always">每次启动时</option>
+                  <option value="off">关闭</option>
+                </select></label>
+                <label>再提醒我看一眼进度<select id="planEveryHours">
+                  <option value="0">关闭</option>
+                  <option value="1">每小时</option>
+                  <option value="2">每 2 小时</option>
+                  <option value="4">每 4 小时</option>
+                </select></label>
+                <small>选择后立即生效。看山从手帐读取待办和已确认的目标步骤，告诉你进度和下一步。只计时和离线时也可用。</small>
+              </fieldset>
+              <fieldset>
+                <legend>桌边习惯</legend>
+                <label class="check"
+                  ><input id="reminders" type="checkbox" />接收晚间关怀</label
+                ><label class="check"><input id="advance" type="checkbox" />提前提醒即将到点的待办</label
+                ><label class="check"><input id="proactiveChat" type="checkbox" aria-describedby="companionMemoryInfo" />允许看山主动搭话</label>
+                <small id="companionMemoryInfo">聊天和桌边搭话都能接续先前的对话、提醒和已授权的观察文字。知乎讨论单独保存。</small>
+                <label
+                  >临时搭话的频率<select id="density">
+                    <option value="low">少一些</option>
+                    <option value="normal">适中</option>
+                    <option value="high">多一些</option>
+                  </select></label
+                >
+                <label class="check"><input id="quietNights" type="checkbox" />23:00 至次日 08:00 保持安静，到点日程照常提醒</label>
+                <small id="checkInStatus" aria-live="polite"></small>
+              </fieldset>
+              <details class="pref-fold"><summary>时间足迹与归类</summary>
+              <fieldset>
+                <legend>时间足迹</legend>
+                <label class="check"><input id="autoClassify" type="checkbox" aria-describedby="classificationInfo" />后台整理时间足迹</label>
+                <small id="classificationInfo">看山会把识屏摘要、应用名和窗口标题分批发给当前模型，给活动归类。整理时只发送文字，重新开启也会整理以往记录。</small>
+                <small id="localTimingHint" hidden>想只在本机计时，可以选择「只计时」并关闭「允许看山主动搭话」。</small>
+                <small id="classificationError" role="status" hidden></small>
+                <label>足迹显示方式<select id="footprintView">
+                  <option value="compact">精简 · 合并连续的同类活动</option>
+                  <option value="detail">详细 · 查看画面描述和截图次数</option>
+                </select></label>
+              </fieldset>
+              </details><fieldset>
+                <legend>观察范围</legend>
+                <div class="sectionhead"><small id="recordState"></small><button class="textbtn" type="button" id="recordHere"></button></div>
+                <label class="check"><input id="auto" type="checkbox" />下次启动时恢复已授权的活动记录</label
+                ><label>忽略的应用进程<input id="blocked" placeholder="例如 wechat, chrome" /></label
+                ><label>观察档位<select id="memoryMode">
+                    <option value="full">完整观察 · 保存每张截图</option>
+                    <option value="light">轻量观察 · 保存部分画面</option>
+                    <option value="legacy">即时观察 · 仅将文字写入磁盘</option>
+                    <option value="time">只计时 · 按需看屏</option>
+                  </select></label>
+                <small id="modeStatus" aria-live="polite"></small>
+                <label>看屏范围<select id="captureScope">
+                    <option value="display">整个显示器（含手帐）</option>
+                    <option value="window">仅前台窗口</option>
+                  </select></label
+                ><small id="captureDisclosure">视觉观察会把截图发给下方模型。整屏模式包含当前显示器上所有可见内容。锁屏、暂停记录或前台命中忽略名单和密码窗口规则时跳过。</small>
+                <label>截图清晰度<select id="imageQuality" aria-describedby="imageQualityHint">
+                    <option value="source">采集原尺寸 · 适合读小字</option>
+                    <option value="balanced">均衡 · 长边最多 1920 像素</option>
+                    <option value="compact">省空间 · 长边最多 1280 像素</option>
+                  </select></label>
+                <small id="imageQualityHint">选好后立即生效，用于保存新截图和向模型发图。小图保持原尺寸。较低分辨率更省空间，图片 token 用量取决于模型。</small>
+                <div class="visual-storage">
+                  <label for="visualDirectory">截图保存位置</label>
+                  <output id="visualDirectory"></output>
+                  <small id="visualDirectoryError" role="status" hidden></small>
+                  <small>选定新位置后，现有的加密截图库会一并迁移，后续截图也保存在这里。</small>
+                  <div class="visual-storage-actions">
+                    <button class="textbtn" type="button" id="chooseVisualDirectory" disabled>更改位置…</button>
+                    <button class="textbtn" type="button" id="resetVisualDirectory" hidden>恢复默认位置</button>
+                  </div>
+                  <small id="visualDirectoryStatus" role="status"></small>
+                </div>
+              </fieldset>
+              <details class="pref-fold"><summary>采样、提醒与外观</summary><fieldset>
+                <label>截图保留天数<input id="memoryDays" type="number" required min="1" max="7" step="1" /></label>
+                <label>自动截图间隔（秒）<input id="screenSeconds" type="number" required min="2" max="300" step="1" /></label
+                ><label class="check"><input type="checkbox" id="watchIdle" />看视频或阅读时，即使没有键鼠操作也继续识屏</label
+                >
+                <label>定时搭话间隔（分钟）<input id="checkInMinutes" type="number" min="0" max="120" step="1" required /></label>
+                <small>到点后由看山判断是否开口。填 0 可关闭定时搭话。</small>
+                <label class="check"><input id="startup" type="checkbox" />登录 Windows 后唤醒看山</label>
+                <button class="textbtn" id="testReminder" type="button">试发一条提醒 ↗</button>
+                <button type="button" class="textbtn" id="chooseSkin">更换角色动作包</button>
+                <button type="button" class="textbtn" id="resetSkin">使用刘看山</button>
+              </fieldset></details>
+              <details id="imagePrivacy" class="pref-fold"><summary>图片隐私</summary>
+                <fieldset><legend>图片发送授权</legend>
+                  <small>接收地址</small><output id="imageDestination"></output>
+                  <p>整屏截图可能包含其他窗口、聊天、账号和密码。忽略列表按前台窗口判断，同屏其他窗口仍可能入镜。勾选后仅向上面这个地址发送对应用途的画面，取消勾选即撤回。</p>
+                  <label class="check"><input id="imageAuto" type="checkbox" />后台识屏和主动搭话（按设定间隔，可连续发送）</label>
+                  <label class="check"><input id="imageManual" type="checkbox" />聊天附图与读屏（窗口、选区或屏幕）</label>
+                  <label class="check"><input id="imageRecall" type="checkbox" />回看已存截图（一次可能发送多张）</label>
+                  <label class="check"><input id="imageWatch" type="checkbox" />窗口盯梢（仅选定窗口或选区）</label>
+                  <small>暂停活动记录会停止后台截图和补识别。手动读屏、回忆和独立的盯梢规则按各自授权运行。锁屏和休眠时停止传图。换接口地址后需要重新授权。</small>
+                  <small id="imagePermissionStatus" role="status"></small>
+                </fieldset>
+              </details>
+              <details id="modelDetails" class="pref-fold"><summary>模型连接与测试</summary>
+              <fieldset>
+                <legend>模型接口</legend>
+                <label>兼容接口地址<input id="endpoint" type="url" required /></label
+                ><label>模型名称<input id="model" required /></label
+                ><label
+                  >API Key<input
+                    id="key"
+                    type="password"
+                    autocomplete="off"
+                    placeholder="输入后保存在这台电脑" /></label
+                ><label class="check"><input id="clearKey" type="checkbox" />移除已保存的密钥</label
+                ><small id="keyStatus"></small>
+                <div id="tokenUsage"><strong id="tokenSummary">模型用量</strong>
+                  <details><summary>按功能查看 Token 用量</summary><p id="tokenBreakdown"></p>
+                  <small>仅统计本机看山收到的模型用量回执，从本版开始累计。Codex 工作台和其他应用单独计量。</small></details>
+                </div>
+                <small id="cacheUsage" hidden></small>
+              </fieldset>
+              <button class="textbtn" id="testModel" type="button">测试文字对话 ↗</button>
+              <button class="textbtn" id="testImages" type="button">测试单图与双图（两次请求）↗</button>
+              <small id="imageTestStatus" aria-live="polite"></small>
+              </details>
+              <button class="inkbtn" type="submit">保存偏好</button>
+            </form>
+          </section>
+        </div>
+      </main>
+    </div>
+    <dialog id="taskDialog">
+      <form id="taskForm">
+        <div class="sectionhead">
+          <h2 id="taskHeading">记一件事</h2>
+          <button type="button" class="bare close" aria-label="关闭">×</button>
+        </div>
+        <label>事项<input id="taskName" maxlength="180" required /></label
+        ><label>安排时间<input id="taskTime" type="datetime-local" /></label
+        ><small>留空会放入今天手帐的「待安排」。</small>
+        <label class="check" id="taskAlarmRow" hidden><input id="taskAlarm" type="checkbox" checked /> 到点提醒我</label>
+        <div class="dialogActions">
+          <button id="delete" type="button" class="link" hidden>移除事项</button
+          ><button class="inkbtn" type="submit">写入手帐</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="recordDialog">
+      <h2>开始记录时间足迹？</h2>
+      <p>看山会记录前台应用、窗口标题和停留时长。后台整理会把应用名、窗口标题或识屏摘要分批发给你配置的模型。主动搭话也会参考近期活动、待办和留言。</p>
+      <p>如果只想在本机计时，可以在偏好中选择「只计时」，并关闭「后台整理时间足迹」和「允许看山主动搭话」。你也可以排除应用或随时暂停记录。</p>
+      <div class="dialogActions">
+        <button class="textbtn close">稍后</button><button id="consent" class="inkbtn">开始记录</button>
+      </div>
+    </dialog>
+    <dialog id="focusDialog">
+      <form id="focusForm">
+        <div class="sectionhead">
+          <h2>陪我专注一会儿</h2>
+          <button class="bare close" type="button">×</button>
+        </div>
+        <label>这段时间想做什么<input id="goal" required maxlength="180" /></label
+        ><label
+          >专注时长（分钟）<input id="duration" type="number" value="25" min="1" max="180" required /></label
+        ><small>专注期间按当前观察档位记录活动。开启主动搭话时，看山会结合目标和活动记录联系你。</small>
+        <div class="dialogActions"><button class="inkbtn">开始专注</button></div>
+      </form>
+    </dialog>
+    <div id="notice" role="status" hidden></div>
+  </body>
+</html>

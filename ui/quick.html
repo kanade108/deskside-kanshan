@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src 'self'; base-uri 'self'; form-action 'none'" />
+    <link rel="icon" href="mountain.png" />
+    <link rel="stylesheet" href="../web/browser-shell.css" />
+    <link rel="stylesheet" href="../web/browser-pet.css" />
+    <script defer src="../web/browser-bridge.js"></script>
+    <title>和看山聊聊</title>
+    <link rel="stylesheet" href="desk.css" />
+    <link rel="stylesheet" href="quick.css" />
+    <script defer src="sprite.js"></script>
+    <script defer src="shared.js"></script>
+    <script defer src="codex-jobs.js"></script>
+    <link rel="stylesheet" href="codex-jobs.css" />
+    <script defer src="quick.js"></script>
+  </head>
+  <body>
+    <header class="chathead">
+      <div class="avatar"><canvas data-kanshan width="193" height="276"></canvas></div>
+      <div>
+        <h2>刘看山</h2>
+        <small id="presence">在你桌边</small>
+        <button id="connectModel" type="button" hidden>本地模式 · 连接模型 ↗</button>
+      </div>
+      <button id="journal" class="textbtn">手帐 ↗</button
+      ><button id="dismiss" class="bare" aria-label="收起聊天">×</button>
+      <button id="cancelRecall" class="textbtn" type="button" hidden>停止回看</button>
+    </header>
+    <div id="messages" role="log" aria-label="聊天记录"></div>
+    <form id="send">
+      <div class="context">
+        <label class="check" title="勾选后，聊天会附上近期提醒和已授权的观察文字，也可以查看其他待办、目标和时间统计。平时也能接着聊刚才那件事。"><input id="share" type="checkbox" />带上手帐与近况</label
+        ><label class="check" title="只在发送这条消息时看一帧"><input id="frame" type="checkbox" />附上画面</label
+        ><button type="button" id="selectRegion" class="textbtn" title="选择应用窗口或显示器，然后框出要问的内容">圈选</button>
+        <button type="button" id="explain" class="textbtn" title="临时看一帧并解释当前页面">看一眼 ↗</button>
+      </div>
+      <div id="selectionChip" hidden><span id="selectedLabel"></span>
+        <button type="button" class="textbtn" id="regionWatch">盯这里</button>
+        <button type="button" class="textbtn" id="regionCodex">给 Codex</button>
+        <button type="button" class="textbtn" id="clearRegion" aria-label="移除选区">移除</button></div>
+      <div class="compose">
+        <textarea
+          id="message"
+          maxlength="1500"
+          rows="2"
+          aria-label="给看山留言"
+          placeholder="跟看山说点什么…"
+        ></textarea
+        ><button class="inkbtn" id="sendBtn">发送</button>
+      </div>
+    </form>
+    <dialog id="sourcePicker" aria-labelledby="sourceHeading">
+      <h3 id="sourceHeading">从哪里圈选？</h3>
+      <label for="sourceChoice">窗口或显示器</label>
+      <select id="sourceChoice"></select>
+      <p id="sourceStatus" role="status"></p>
+      <div><button id="sourceRefresh" type="button" class="textbtn">刷新</button>
+        <button id="sourceCancel" type="button" class="textbtn">取消</button>
+        <button id="sourceUse" type="button" class="inkbtn" disabled>开始圈选</button></div>
+    </dialog>
+    <div id="notice" role="status" hidden></div>
+  </body>
+</html>

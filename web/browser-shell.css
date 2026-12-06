@@ -1,0 +1,29 @@
+.web-download { margin-inline-start: auto; white-space: nowrap; }
+@media (max-width: 600px) {
+  .settings-heading { flex-wrap: wrap; }
+  .web-download { margin-inline-start: 0; }
+  .top { padding-inline: 10px; }
+  .rail { z-index: 2; }
+  .page { min-width: 0; }
+  dialog { max-width: calc(100vw - 20px); }
+  #communityToolbar { min-width: 0; }
+}
+@media (max-width: 600px) {
+  .shell .top:has(#communityAuth:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    height: auto;
+    padding: 7px 10px 8px;
+    gap: 5px 8px;
+  }
+  .shell .top:has(#communityAuth:not([hidden])) #communityToolbar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(60px, 78px);
+    gap: 4px;
+  }
+  .shell #communityForm, .shell #communityHistory { width: 100%; }
+  .shell #communityAuth { grid-column: 2; grid-row: 1; max-width: none; }
+}

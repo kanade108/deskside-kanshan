@@ -1,0 +1,30 @@
+/* Web hosts for the original Electron pet and quick-chat renderers. */
+#webPet, #webQuick { position:fixed; border:0; z-index:12; }
+#webPet {
+  width:116px; height:176px; right:14px; bottom:10px;
+  background:transparent;
+}
+#webPet.web-speaking { width:190px; height:284px; }
+#webQuick {
+  width:min(400px, calc(100vw - 18px)); height:min(525px, calc(100dvh - 20px));
+  right:140px; bottom:12px; border-radius:12px; background:var(--paper,#faf8ef);
+  box-shadow:0 8px 36px #17271c38; z-index:13;
+}
+#webQuick[hidden] { display:none; }
+.web-region-crop, .web-pet-menu {
+  max-width:94vw; max-height:94dvh; color:var(--ink,#233c30);
+  border:1px solid var(--rule,#b4bfae); border-radius:12px; background:var(--paper,#f9f8f1);
+  padding:1rem; box-shadow:0 12px 48px #1423172d;
+}
+.web-region-crop::backdrop, .web-pet-menu::backdrop { background:#14231768; }
+.web-region-crop h3 { margin:0 0 .4rem; }
+.web-region-crop p { margin:.4rem 0 1rem; }
+.crop-board { position:relative; width:fit-content; margin:auto; max-width:100%; }
+.crop-board canvas { display:block; max-width:100%; max-height:62dvh; width:auto; height:auto; object-fit:contain; cursor:crosshair; touch-action:none; }
+.crop-rect { position:absolute; border:2px solid #eef7ec; outline:1px solid #244d3d; background:#477b5225; pointer-events:none; }
+.crop-actions { margin-top:1rem; display:flex; gap:.75rem; justify-content:flex-end; }
+.web-pet-menu button { display:block; width:100%; padding:.5rem .75rem; text-align:left; }
+@media(max-width:640px) {
+  #webPet { width:104px; height:166px; bottom:6px; right:5px; }
+  #webQuick { left:8px;right:8px;bottom:8px;width:calc(100vw - 16px);height:min(545px,calc(100dvh - 16px)); }
+}
