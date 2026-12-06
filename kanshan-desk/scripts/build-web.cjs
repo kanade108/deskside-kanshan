@@ -8,12 +8,14 @@ const version = require('../package.json').version;
 const download = 'https://github.com/kanade108/deskside-kanshan/releases/download/v' + version + '/KanshanDesk-' + version + '-Windows-x64.zip';
 const adapters = ['web-intent.js', 'example.js', 'web-companion.js', 'zhihu-discussion.js', 'browser-journal.js', 'browser-companion.js', 'browser-community.js'];
 
-function documentFor(page) {
+const hostedZhihu = 'https://deskside-kanshan-zhihu.quirky-teal-7133.chatgpt.site/api/zhihu/query';
+function documentFor(page, zhihuEndpoint = hostedZhihu) {
   const native = fs.readFileSync(path.join(desk, 'ui', page), 'utf8');
   const main = page === 'index.html';
   const policy = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src 'self'; base-uri 'self'; form-action 'none'";
   const head = [
     main ? '<base href="./ui/" />\n    <meta name="kanshan-version" content="' + version + '" />' : '',
+    main ? '<meta name="kanshan-zhihu-api" content="' + zhihuEndpoint + '" />' : '',
     '<meta http-equiv="Content-Security-Policy" content="' + policy + '" />',
     '<link rel="icon" href="mountain.png" />',
     '<link rel="stylesheet" href="../web/browser-shell.css" />',
@@ -27,11 +29,11 @@ function documentFor(page) {
   return html;
 }
 
-function webFiles() {
+function webFiles(zhihuEndpoint) {
   const files = new Map();
   const ui = path.join(desk, 'ui');
   for (const page of ['index.html', 'quick.html', 'pet.html']) {
-    const html = documentFor(page);
+    const html = documentFor(page, zhihuEndpoint);
     files.set(page === 'index.html' ? page : 'ui/' + page, {content: html});
     for (const match of html.matchAll(/(?:href|src)="([\w.-]+\.(?:js|css|png))"/g))
       files.set('ui/' + match[1], {file:path.join(ui, match[1])});

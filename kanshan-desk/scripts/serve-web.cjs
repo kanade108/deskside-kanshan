@@ -40,7 +40,7 @@ function reply(res, status, data) {
   res.end(JSON.stringify(data));
 }
 function createServer({query=queryZhihu, root, now=Date.now}={}) {
-  const files=webFiles();
+  const files=webFiles('/api/zhihu/query');
   files.set('downloads/'+zipName, {file:path.resolve(__dirname,'../dist',zipName)});
   const cache=new Map(), use=[];
   let busy=0;

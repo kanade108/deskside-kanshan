@@ -192,7 +192,7 @@ const desktopCommunity = (() => {
   }
   function rememberDiscussion(fromResult=false) {
     const row=!showingStart && cards.get(openedId);
-    if (row && views.get(row.id)?.thread && row.id!==returnPath.at(-1) &&
+    if (row && (views.get(row.id)?.thread || fromResult) && row.id!==returnPath.at(-1) &&
         (fromResult || row.proposal.mode==='answers' || !returnPath.length)) {
       returnPath.push(row.id);
       if (returnPath.length>12) returnPath.shift();
@@ -299,7 +299,8 @@ const desktopCommunity = (() => {
       const url=cards.get(row.proposal.discussionId)?.proposal.entries?.[0]?.url || row.proposal.entries[0]?.url?.match(/^https:\/\/www\.zhihu\.com\/question\/\d+/)?.[0];
       if (url) meta.append(button('原问题 ↗','textbtn',()=>act('zhihu-source',{url})));
     }
-    const heading=el('h2',isAnswers?'社区观点':'搜索来源');heading.prepend(icon('people'));
+    const isHot=row.proposal.mode==='hot' || (!row.proposal.mode && row.proposal.query==='知乎热榜');
+    const heading=el('h2',isAnswers?'社区观点':isHot?'热榜问题':'搜索来源');heading.prepend(icon('people'));
     header.append(heading,meta);
     view.source.append(header,sources);
     if (row.proposal.sampleDate) sources.append(el('p','收录示例 · '+row.proposal.sampleDate,'community-meta'));
@@ -314,8 +315,20 @@ const desktopCommunity = (() => {
       if (entry.author) meta.append(el('small',entry.author));
       meta.append(open);
       li.append(meta);
-      if (entry.title && (!isAnswers || !entry.summary)) li.append(el('h3',entry.title));
-      if (!isAnswers && entry.questionUrl) {
+      const webQuestion=Boolean(window.webCommunity && !isAnswers && (entry.questionUrl || /^https:\/\/(?:www\.)?zhihu\.com\/question\/\d+(?:[/?#]|$)/.test(entry.url)));
+      if (entry.title && (!isAnswers || !entry.summary)) {
+        const title=el('h3');
+        if (webQuestion) {
+          const select=button(entry.title,'textbtn',()=>{
+            rememberDiscussion(true);
+            return chooseQuestion(row,entry);
+          });
+          select.title='在看山里读这道问题的回答';
+          title.append(select);
+        } else title.textContent=entry.title;
+        li.append(title);
+      }
+      if (!isAnswers && entry.questionUrl && !webQuestion) {
         const choose=button('聊这个问题','community-enter',()=>{
           rememberDiscussion(true);
           return chooseQuestion(row,entry);
@@ -358,7 +371,8 @@ const desktopCommunity = (() => {
         button('去知乎看原问题 ↗','textbtn',()=>act('zhihu-source',{url:question.url})));
       else source.append(el('p','这条历史问题没有原文链接。','community-meta'));
     } else if (row.proposal.mode==='hot' || row.proposal.query==='知乎热榜' && !row.proposal.mode) {
-      source.classList.add('community-browser');showZhihu(source,row,false);
+      if (window.webCommunity) showSources(view,row);
+      else {source.classList.add('community-browser');showZhihu(source,row,false);}
     } else {
       element.classList.add('community-spread');
       showSources(view,row);view.thread=discussionPanel(row.id);element.append(view.thread.panel);
@@ -442,7 +456,7 @@ const desktopCommunity = (() => {
     const publicUrl=mode==='hot' || (mode==='discover' && !query)?'https://www.zhihu.com/hot':
       mode==='example'?'':'https://www.zhihu.com/search?'+new URLSearchParams({type:'content',q:query});
     const data={mode,query,...(mode==='discover'?{excludeUrls}:{})};
-    return browse(JSON.stringify(data),loading,()=>api.action('zhihu-community-query',data),publicUrl);
+    return browse(JSON.stringify(data),loading,()=>api.action('zhihu-community-query',data),window.webCommunity?'':publicUrl);
   }
   form.onsubmit=event=>{event.preventDefault();void request('search',topic.value.trim());};
   topic.oninput=()=>topic.setCustomValidity('');

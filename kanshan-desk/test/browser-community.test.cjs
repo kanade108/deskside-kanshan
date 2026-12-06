@@ -4,17 +4,20 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-function browser({host='pages.example',legacy=[],lookup} = {}) {
+function browser({host='pages.example',endpoint,legacy=[],lookup} = {}) {
   const store = new Map([['kanshan.web.journal.v1',JSON.stringify({notes:legacy})]]);
   const opened = [];
   const context = vm.createContext({
     URL, AbortController, setTimeout, clearTimeout, Intl,
     location:new URL((host === 'localhost' ? 'http://' : 'https://')+host+'/'),
-    navigator:{}, document:{addEventListener(){}}, addEventListener(){},
+    navigator:{}, document:{
+      addEventListener(){},
+      querySelector:selector => selector === 'meta[name="kanshan-zhihu-api"]' && endpoint ? {content:endpoint} : null,
+    }, addEventListener(){},
     open:url => opened.push(url),
     localStorage:{getItem:key => store.get(key) ?? null,setItem:(key,value) => store.set(key,value)},
     fetch:async (url,options) => {
-      assert.equal(url,'/api/zhihu/query');
+      assert.equal(url,endpoint || '/api/zhihu/query');
       return {ok:true,headers:new Headers({'Content-Type':'application/json'}),json:() => lookup(JSON.parse(options.body))};
     },
   });
@@ -27,7 +30,20 @@ function browser({host='pages.example',legacy=[],lookup} = {}) {
 
 test('public site opens a dated question and three linked answers; discussions stay scoped to the source',async () => {
   const noteUrl='https://www.zhihu.com/question/222';
-  const {context,action,store,opened} = browser({legacy:[{kind:'zhihu-source',url:noteUrl,title:'一条收藏',text:'仅本地的私密笔记'}]});
+  const liveUrl='https://www.zhihu.com/question/333';
+  const {context,action,store,opened} = browser({
+    endpoint:'https://api.example/api/zhihu/query',
+    legacy:[{kind:'zhihu-source',url:noteUrl,title:'一条收藏',text:'仅本地的私密笔记'}],
+    lookup:body => {
+      if (body.mode === 'hot') return {entries:[{title:'热榜问题',url:liveUrl}]};
+      if (body.mode === 'answers') {
+        assert.equal(body.url,liveUrl);
+        return {entries:[{url:liveUrl+'/answer/9',summary:'公开回答的摘要'}]};
+      }
+      assert.deepEqual(body,{mode:'search',query:'未缓存话题'});
+      return {entries:[{title:'搜索结果',url:liveUrl+'/answer/8',questionUrl:liveUrl}]};
+    },
+  });
   const question = await action('zhihu-community-query',{mode:'example'});
   const answers = await action('zhihu-question-answers',{id:question.id});
   assert.equal(answers.proposal.discussionId,question.id);
@@ -48,10 +64,17 @@ test('public site opens a dated question and three linked answers; discussions s
   assert.match(result.discussion[0].reply,/\[1\]/);
   assert.match(result.discussion[0].questions[0],/免费额度/);
   assert.equal((await action('zhihu-community-history',{}))[0].discussion.length,1);
-  await assert.rejects(action('zhihu-community-query',{mode:'search',query:'未缓存话题'}),/原站/);
-  const choices=await action('zhihu-community-query',{mode:'discover',query:'收藏'});
-  assert.equal(choices.proposal.entries[0].url,noteUrl);
-  assert.match(choices.proposal.sourceDescription,/收藏/);
+  const liveSearch=await action('zhihu-community-query',{mode:'search',query:'未缓存话题'});
+  const match=liveSearch.proposal.entries[0];
+  assert.equal(match.questionUrl,liveUrl);
+  const selected=await action('zhihu-choose-question',{id:liveSearch.id,url:match.url});
+  const liveAnswers=await action('zhihu-question-answers',{id:selected.id});
+  assert.equal(liveAnswers.proposal.entries[0].summary,'公开回答的摘要');
+  const hot=await action('zhihu-community-query',{mode:'hot'});
+  assert.equal(hot.proposal.entries[0].url,liveUrl);
+  const choices=await action('zhihu-community-query',{mode:'discover',query:'未缓存话题'});
+  assert.equal(choices.proposal.entries[0].url,liveUrl);
+  assert.deepEqual(opened,[]);
   assert.equal(JSON.parse(store.get('kanshan.web.community.v1')).notes[0].text,'仅本地的私密笔记');
   await action('zhihu-source',{url:noteUrl});
   assert.deepEqual(opened,[noteUrl]);
