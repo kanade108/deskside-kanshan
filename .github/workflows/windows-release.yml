@@ -1,0 +1,130 @@
+name: Windows release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions: {}
+concurrency:
+  group: windows-release
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
+    runs-on: windows-2022
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Preserve source line endings
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Check release version and source
+        run: |
+          $pkg = Get-Content kanshan-desk/package.json -Raw -Encoding utf8 | ConvertFrom-Json
+          if ($pkg.version -notmatch '^\d+\.\d+\.\d+$' -or $pkg.devDependencies.electron -ne '45.5.0') {
+            throw 'Unexpected application or Electron version. Check the pinned runtime and packaging script.'
+          }
+          $tag = 'v' + $pkg.version
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -cne $tag) {
+            throw "Tag $env:GITHUB_REF_NAME does not match package.json ($tag)."
+          }
+          git merge-base --is-ancestor HEAD refs/remotes/origin/main
+          if ($LASTEXITCODE -ne 0) { throw 'The release commit must belong to main.' }
+          $commit = git rev-parse HEAD
+          "RELEASE_TAG=$tag" >> $env:GITHUB_ENV
+          "SOURCE_COMMIT=$commit" >> $env:GITHUB_ENV
+          "ZIP_NAME=KanshanDesk-$($pkg.version)-Windows-x64.zip" >> $env:GITHUB_ENV
+
+      - name: Test desktop behavior and both interfaces
+        working-directory: kanshan-desk
+        run: |
+          npm test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/check-release-ui.cjs
+          exit $LASTEXITCODE
+
+      - name: Download and build the checksum-pinned Electron runtime
+        run: |
+          $runtime = Join-Path $env:RUNNER_TEMP 'electron-v45.5.0-win32-x64.zip'
+          $uri = 'https://github.com/electron/electron/releases/download/v45.5.0/electron-v45.5.0-win32-x64.zip'
+          curl.exe --fail --location --retry 3 --output $runtime $uri
+          if ($LASTEXITCODE -ne 0) { throw 'Could not download the official Windows runtime.' }
+          # The packaging script checks its pinned SHA-256 before reading any archive entry.
+          ./kanshan-desk/scripts/package-windows.ps1 -RuntimeZip $runtime -OutputPath (Join-Path $env:RUNNER_TEMP $env:ZIP_NAME)
+
+      - name: Publish or verify the Windows ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $repo = $env:GITHUB_REPOSITORY
+          $tag = $env:RELEASE_TAG
+          $commit = $env:SOURCE_COMMIT
+          $name = $env:ZIP_NAME
+          $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github+json'; 'User-Agent' = 'Kanshan-release' }
+          function Get-ReleaseData([string]$path) {
+            try { return Invoke-RestMethod "$env:GITHUB_API_URL/repos/$repo/$path" -Headers $headers -TimeoutSec 30 }
+            catch { if ([int]$_.Exception.Response.StatusCode -eq 404) { return $null }; throw }
+          }
+          function Get-TagTarget {
+            $ref = Get-ReleaseData "git/ref/tags/$tag"
+            if (!$ref) { return $null }
+            $object = $ref.object
+            while ($object.type -eq 'tag') { $object = (Get-ReleaseData "git/tags/$($object.sha)").object }
+            if ($object.type -ne 'commit') { throw 'The version tag must reference a commit.' }
+            return $object.sha
+          }
+          function Confirm-Release($release, [string]$newHash) {
+            if (!$release -or $release.draft -or $release.prerelease -or $release.tag_name -cne $tag -or (Get-TagTarget) -cne $commit) {
+              throw 'This version already has an incomplete release or a different target. Inspect it before retrying.'
+            }
+            $assets = @($release.assets | Where-Object name -CEQ $name)
+            $hashLine = [regex]::Match([string]$release.body, '(?im)^SHA-256: ([a-f0-9]{64})\s*$')
+            if ($assets.Count -ne 1 -or $assets[0].state -ne 'uploaded' -or $assets[0].size -le 0 -or !$hashLine.Success) {
+              throw 'The release is missing its uploaded Windows ZIP or checksum.'
+            }
+            $hash = $hashLine.Groups[1].Value.ToLowerInvariant()
+            if ($assets[0].digest -cne "sha256:$hash" -or ($newHash -and $hash -cne $newHash)) {
+              throw 'Published asset digest mismatch. The existing file has been preserved.'
+            }
+            Write-Host "Verified $name ($hash) at $($release.html_url)"
+          }
+          $target = Get-TagTarget
+          if ($target -and $target -cne $commit) { throw 'The version tag points to a different commit.' }
+          $release = Get-ReleaseData "releases/tags/$tag"
+          if ($release) { Confirm-Release $release ''; return }
+
+          $zip = Join-Path $env:RUNNER_TEMP $name
+          $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          $notes = Join-Path $env:RUNNER_TEMP 'windows-release-notes.md'
+          @(
+            '下载 Windows x64 压缩包并完整解压，双击「桌边有山.exe」启动。'
+            ''
+            '此版本未进行代码签名，Windows 可能提示发布者未知。'
+            ''
+            '[打开网页版](https://kanade108.github.io/deskside-kanshan/)'
+            ''
+            "SHA-256: $hash"
+            "Source commit: $commit"
+          ) | Set-Content -LiteralPath $notes -Encoding utf8NoBOM
+          $argsList = @('release', 'create', $tag, $zip, '--repo', $repo, '--target', $commit, '--title', "桌边有山 $tag", '--notes-file', $notes)
+          if ($target) { $argsList += '--verify-tag' }
+          & gh @argsList
+          if ($LASTEXITCODE -ne 0) { throw 'Release creation failed. Inspect the release and any draft before retrying.' }
+          Confirm-Release (Get-ReleaseData "releases/tags/$tag") $hash
