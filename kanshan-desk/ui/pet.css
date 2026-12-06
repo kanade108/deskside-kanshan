@@ -1,0 +1,197 @@
+:root {
+  font-family: 'Microsoft YaHei UI', system-ui, sans-serif;
+  color: #21392d;
+}
+[hidden] {
+  display: none !important;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) 20px 137px 34px;
+  justify-items: center;
+  padding-top: 4px;
+  overflow: hidden;
+  user-select: none;
+}
+button {
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+}
+button:focus-visible {
+  outline: 2px solid #53895e;
+  outline-offset: 2px;
+}
+#bubble {
+  grid-row: 1;
+  align-self: end;
+  width: calc(100% - 16px);
+  min-width: 0;
+  max-height: 100%;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  padding: 7px 10px;
+  color: #3a3830;
+  border: 1px solid #bbaa86;
+  border-radius: 12px 12px 12px 3px;
+  background: #fff8e8;
+  box-shadow: 0 3px 8px #283c2635;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: left;
+}
+#pet {
+  grid-row: 3;
+  position: relative;
+  width: 106px;
+  height: 137px;
+  background: transparent;
+  padding: 0;
+  border: 0;
+  cursor: grab;
+  touch-action: none;
+}
+#pet:active {
+  cursor: grabbing;
+}
+#pet img[data-skin] { height: 128px; object-fit: contain; }
+#pet.lifted :is(canvas, [data-skin]) {
+  transform-origin: 50% 18%;
+  animation: dangle .85s ease-in-out infinite alternate;
+}
+#pet.thinking :is(canvas, img) { animation: ponder 1.8s ease-in-out infinite; }
+#pet.curious :is(canvas, img) { animation: peek 1.5s ease-in-out 1 both; }
+@keyframes dangle {
+  from {transform: translateY(-4px) rotate(-4deg) scale(.98,1.025)}
+  to   {transform: translateY(-3px) rotate(4deg) scale(.98,1.025)}
+}
+@keyframes ponder { 50% {transform: rotate(-4deg) translateY(-2px)} }
+@keyframes peek { 35%,70% {transform: translate(3px,-3px) rotate(7deg) scale(1.05)} }
+#pet :is(canvas, [data-skin]) {
+  width: 92px;
+  height: auto;
+  filter: drop-shadow(2px 5px 5px #16291e55);
+  transform-origin: 50% 88%;
+}
+#pet.idle :is(canvas, [data-skin]) {
+  animation: breathe 4.8s ease-in-out infinite;
+}
+#pet.happy :is(canvas, [data-skin]) {
+  animation: hop 0.6s ease-in-out 2;
+}
+#pet.feed :is(canvas, [data-skin]) {
+  animation: nibble 0.36s ease-in-out 4;
+}
+#pet.sleep :is(canvas, [data-skin]) {
+  animation: breathe 4s ease-in-out infinite;
+  opacity: 0.82;
+  transform: rotate(-9deg) scaleY(0.89);
+}
+#pet.walk :is(canvas, [data-skin]) {
+  animation: walk 0.24s ease-in-out 4 alternate;
+}
+#pet[data-landing] :is(canvas, [data-skin]) {
+  transform-origin: 50% 94%;
+  animation: settle .29s ease-out;
+}
+@keyframes settle {
+  0%   {transform: translateY(-4px) scale(.98,1.025)}
+  32%  {transform: scale(1.045,.95)}
+  68%  {transform: translateY(-1px) scale(.995,1.015)}
+  100% {transform: none}
+}
+@media (hover: hover) and (pointer: fine) {
+  #pet[data-can-greet]:not([data-landing]):hover :is(canvas, [data-skin]) {
+    animation: breathe 4.8s ease-in-out infinite, look-up .85s .45s ease-in-out both;
+  }
+}
+@keyframes look-up {
+  0%, 100% {rotate: 0deg; translate: 0 0}
+  40%, 65% {rotate: 3deg; translate: 1px -2px}
+}
+.effect {
+  position: absolute;
+  font-size: 20px;
+  top: 2px;
+  right: -6px;
+  color: #30583d;
+  text-shadow: 0 0 8px white;
+  z-index: 1;
+}
+.actions {
+  position: absolute;
+  bottom: 1px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  padding: 2px 3px;
+  background: #f9fff3;
+  border: 1px solid #b9cdb9;
+  border-radius: 14px;
+}
+.actions button {
+  border: 0;
+  background: transparent;
+  border-radius: 10px;
+  min-width: 24px;
+  height: 24px;
+  font-size: 12px;
+}
+.actions button:hover {
+  background: #dfecd8;
+}
+#toggle span {
+  color: #818b80;
+}
+#toggle[aria-pressed='true'] span {
+  color: #377547;
+}
+@keyframes hop {
+  40% {
+    transform: translateY(-12px) rotate(5deg);
+  }
+  75% {
+    transform: scaleY(0.94);
+  }
+}
+@keyframes nibble {
+  50% {
+    transform: rotate(6deg) translateY(-4px);
+  }
+}
+@keyframes walk {
+  100% {
+    transform: rotate(-7deg) translateY(-5px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #pet :is(canvas, [data-skin]) {
+    animation: none !important;
+  }
+}
+.actions {
+  opacity: 0;
+  transition: opacity 0.16s;
+  background: #fff9eb;
+  border-color: #cab896;
+}
+body:hover .actions,
+body:focus-within .actions {
+  opacity: 1;
+}
+.effect {
+  color: #ad503d;
+}
+@keyframes breathe {
+  50% {
+    transform: scale(1.012, 0.983);
+  }
+}

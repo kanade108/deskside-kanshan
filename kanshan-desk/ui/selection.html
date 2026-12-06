@@ -1,0 +1,6 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:">
+<title>圈选画面</title><link rel="stylesheet" href="selection.css"><script defer src="selection.js"></script></head>
+<body><header><strong>圈选画面</strong><span id="sourceName"></span><button id="all">全选</button><button id="done" disabled>使用选区</button><button id="cancel">取消 Esc</button></header>
+<main><div id="stage"><img id="picture" alt="所选来源的静止画面" draggable="false"><div id="rect" hidden></div></div></main>
+<footer id="tip" role="status">在画面上按住并拖动，然后按 Enter 确认。</footer></body></html>

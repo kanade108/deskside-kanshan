@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="Content-Security-Policy"
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:"
+    />
+    <title>刘看山桌宠</title>
+    <link rel="stylesheet" href="pet.css" />
+    <script src="sprite.js" defer></script>
+    <script src="pet.js" defer></script>
+  </head>
+  <body>
+    <button type="button" id="bubble" hidden aria-label="和看山聊聊"></button>
+    <button type="button" id="pet" class="idle" aria-label="摸摸刘看山，双击和看山聊聊">
+      <span class="effect" id="effect" aria-hidden="true"></span>
+      <canvas data-kanshan width="193" height="276" aria-hidden="true"></canvas>
+    </button>
+    <div class="actions">
+      <button type="button" id="open" title="和看山聊聊" aria-label="和看山聊聊">聊聊</button>
+      <button
+        type="button"
+        id="toggle"
+        title="开始或暂停观察"
+        aria-label="开始或暂停观察"
+        aria-pressed="false"
+      >
+        <span aria-hidden="true">●</span>
+      </button>
+      <button type="button" id="menu" title="桌宠菜单" aria-label="桌宠菜单">•••</button>
+    </div>
+  </body>
+</html>

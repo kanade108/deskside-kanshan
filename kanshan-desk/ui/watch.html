@@ -1,0 +1,17 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'">
+<title>看山盯梢</title><link rel="stylesheet" href="watch.css"><script defer src="watch.js"></script></head>
+<body><main><h1>看山盯梢</h1><p class="subtitle">条件满足时提醒一次。看山运行时会按间隔检查，锁屏和睡眠期间暂停。</p>
+<section aria-labelledby="watchlist"><h2 id="watchlist">我的盯梢</h2><div id="rules"></div></section>
+<form id="editor"><div class="line"><h2 id="formTitle">新建盯梢</h2><button id="discardReplace" type="button" hidden>取消更换</button></div>
+<label>从哪里观察<select id="type"><option value="window">窗口或选区</option><option value="folder">本机文件夹</option></select></label>
+<div id="windowFields"><div class="line"><button type="button" id="loadWindows">选择窗口</button><span id="chosenWindow"></span></div>
+<div id="chooseWindow" hidden><label>可用窗口<select id="windowList"></select></label><div class="line">
+<button type="button" id="whole">使用整个窗口</button><button type="button" id="region">框选窗口的一部分</button><button type="button" id="cancelPick">取消选择</button></div></div>
+<p id="pickerNotice" role="status"></p>
+<p>看山会把目标窗口或选区发给模型。要持续盯一个浏览器标签页，可以把它拖成独立窗口。</p></div>
+<div id="folderFields" hidden><div class="line"><button id="folder" type="button">选择文件夹</button><span id="chosenFolder"></span></div>
+<p>条件留空时，看山在本机检查文件夹第一层，项目增减或改名就会提醒。填写条件后，模型会根据项目名称和变动情况判断。</p></div>
+<label>什么情况下叫你<textarea id="condition" rows="2" maxlength="400" placeholder="例如，进度条显示下载完成时"></textarea></label>
+<div class="line"><label>间隔（秒）<input type="number" id="every" min="5" max="3600" value="30" required></label><button id="save" class="primary" type="submit">开始盯梢</button></div>
+<p id="notice" role="status"></p></form></main></body></html>
