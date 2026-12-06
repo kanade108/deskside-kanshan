@@ -53,6 +53,7 @@ function navigate(next, date) {
   }
   if (route === 'screen' && next !== route) window.desktopScreen?.leave();
   route = next;
+  api.didNavigate?.(route);
   if (next==='community') void desktopCommunity.load(Number.isSafeInteger(date) ? date : undefined);
   $('communityAuth').hidden = route !== 'community';
   $('quick').hidden = route === 'community';
@@ -439,6 +440,10 @@ function showRecordingState() {
   const visionIssue=state.observing && state.settings.vision.enabled && state.visionStatus && !state.visionStatus.startsWith('最近判断 · ')
     ? state.visionStatus : '';
   const issues=[state.status,visionIssue,memory.error,state.activityReviewError].filter(Boolean);
+  if (api.platform === 'web') {
+    $('screenStatus').textContent = state.visionStatus || (state.observing ? '正在记录此网页的使用时长。' : '活动记录已暂停。');
+    $('memoryStatus').textContent = '观察文字保存在当前浏览器。';
+  }
   $('recordIssue').hidden=!issues.length;
   const message=issues.join(' · ');
   if ($('recordIssue').textContent!==message) $('recordIssue').textContent=message;
@@ -471,7 +476,9 @@ function renderObservationPrefs() {
     : [descriptions[active], visual && (state.imageUploads?.allowed.includes('auto') ? '截图间隔 ' + state.effectiveSeconds + ' 秒。' : '后台截图尚未开启。可在「图片隐私」授权后台识屏。'),
       !state.observing && '活动记录已暂停。', state.suspended && '系统正在暂停观察。'].filter(Boolean).join(' ');
   const message = '当前档位：' + modeName(active) + '。' + detail;
-  if ($('modeStatus').textContent !== message) $('modeStatus').textContent = message;
+  $('modeStatus').textContent = api.platform === 'web' && selectedMode === active
+    ? (visual ? '由浏览器选择共享来源，识别文字保存在本浏览器。' : '只记录网页打开期间的时长，画面观察可按需开启。')
+    : message;
 }
 async function savePrefs(data) {
   prefsSaving = true;
@@ -722,7 +729,7 @@ function fillPrefs() {
   $('key').value = '';
   $('clearKey').checked = false;
   $('keyStatus').textContent = state.hasKey
-    ? '已保存密钥。留空会沿用当前密钥。'
+    ? (api.platform === 'web' ? '密钥仅在此页面会话使用。' : '已保存密钥。留空会沿用当前密钥。')
     : '当前未连接模型。自由聊天与视觉理解共用此接口。';
   renderObservationPrefs();
 }
@@ -835,7 +842,7 @@ function render() {
 api.onRoute(navigate);
 api.onState((next) => {
   state = next;
-  $('editionInfo').textContent = 'Windows 桌面版 ' + next.appVersion;
+  $('editionInfo').textContent = (next.edition || 'Windows 桌面版') + ' ' + next.appVersion;
   render();
 });
 navigate('today');

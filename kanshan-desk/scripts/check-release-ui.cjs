@@ -1,28 +1,29 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-
-const desktop = fs.readFileSync(path.join(__dirname, '../ui/index.html'), 'utf8');
-const web = fs.readFileSync(path.join(__dirname, '../../kanshan-showcase/index.html'), 'utf8');
-const {version} = require('../package.json');
-
-function sidebar(html) {
-  const nav = html.match(/<nav aria-label="手帐目录">([\s\S]*?)<\/nav>/);
-  assert.ok(nav, '缺少手帐目录');
-  return [...nav[1].matchAll(/<(a|button)\b([^>]*\bdata-route="([^"]+)"[^>]*)>([\s\S]*?)<\/\1>/g)]
-    .map(([, ,attributes,route,content]) => {
-      const label=attributes.match(/\baria-label="([^"]+)"/)?.[1] ??
-        content.replace(/<i>[^<]*<\/i>/g,'').replace(/<[^>]+>/g,'').trim();
-      assert.ok(label,'导航缺少可读名称 '+route);
-      return {route,label};
-    });
+const vm = require('node:vm');
+const {webFiles, download} = require('./build-web.cjs');
+const ui = path.resolve(__dirname, '../ui');
+const files = webFiles();
+const body = html => html.slice(html.indexOf('<body>'));
+for (const name of ['index.html','quick.html','pet.html']) {
+  const key = name === 'index.html' ? name : 'ui/' + name;
+  const native = fs.readFileSync(path.join(ui, name), 'utf8');
+  const exported = files.get(key).content;
+  const adapted = body(exported).replace(/<small id="editionInfo">网页版<\/small><a class="textbtn web-download"[^>]+>[^<]*<\/a>/,
+    '<small id="editionInfo">Windows 桌面版</small>');
+  assert.equal(adapted, body(native), key + ' 必须复用桌面版的页面内容');
+  for (const match of native.matchAll(/(?:src|href)="([\w.-]+\.(?:js|css|png))"/g))
+    assert.equal(files.get('ui/' + match[1])?.file, path.join(ui, match[1]), '需要桌面版原文件 ' + match[1]);
+  assert.ok(exported.includes('browser-bridge.js') && exported.indexOf('browser-bridge.js') < exported.indexOf('sprite.js'));
 }
-
-const pages = sidebar(desktop);
-assert.ok(pages.length > 0, '目录没有页面');
-assert.deepEqual(sidebar(web).map(page=>page.label), pages.map(page=>page.label), '两端的导航名称或顺序不同');
-for (const {route} of pages) assert.ok(desktop.includes('<section id="'+route+'"'), '桌面版缺少页面 '+route);
-assert.ok(web.includes('id="editionInfo">'+version+'<'), '网页版本与桌面发行版本不同');
-const download = 'https://github.com/kanade108/deskside-kanshan/releases/download/v'+version+'/KanshanDesk-'+version+'-Windows-x64.zip';
-assert.ok(web.includes('href="'+download+'"'), '网页须指向同版本的 GitHub Windows 发行包');
-console.log(version+' · '+pages.map(page=>page.label).join(' / '));
+assert.ok(files.get('index.html').content.includes('href="' + download + '"'));
+for (const [name, asset] of files) {
+  if (asset.file) assert.ok(fs.statSync(asset.file).isFile(), name);
+  if (name.endsWith('.js')) new vm.Script(asset.content ?? fs.readFileSync(asset.file,'utf8'), {filename:name});
+}
+const context = {window:{}};
+vm.runInNewContext(files.get('web/web-intent.js').content, context);
+assert.equal(typeof context.window.KIntent.appointment, 'function');
+assert.equal(typeof context.window.KIntent.scheduleTime, 'function');
+console.log('手帐、快捷聊天和桌宠使用桌面原版页面、脚本及样式，共 ' + files.size + ' 项网页资源。');

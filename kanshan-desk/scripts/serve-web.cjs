@@ -5,15 +5,10 @@ const path = require('node:path');
 const {pipeline} = require('node:stream/promises');
 const {queryZhihu} = require('../src/zhihu.cjs');
 
-const webRoot = path.resolve(__dirname, '../../kanshan-showcase');
+const {webFiles} = require('./build-web.cjs');
 const zipName = 'KanshanDesk-' + require('../package.json').version + '-Windows-x64.zip';
-const assets = new Set([
-  'index.html','style.css','journal.css','model.css','community.css','day.js','web-model.js','web-community.js',
-  'web-journal.js','web-intent.js','web-companion.js','example.js','landscape.js','assets/kanshan.png','assets/field-journal.webp',
-  'assets/time-postcard.webp','assets/time-trail.webp','downloads/'+zipName,
-]);
 const mime = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8',
-  '.png':'image/png','.webp':'image/webp','.zip':'application/zip'};
+  '.png':'image/png','.jpg':'image/jpeg','.zip':'application/zip'};
 function fail(code,message) { return Object.assign(new Error(message), {status:code}); }
 function canonical(body) {
   if (!body || Array.isArray(body) || typeof body !== 'object') throw fail(400,'请求格式无效。');
@@ -44,13 +39,15 @@ function reply(res, status, data) {
   res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
   res.end(JSON.stringify(data));
 }
-function createServer({query=queryZhihu, root=webRoot, now=Date.now}={}) {
+function createServer({query=queryZhihu, root, now=Date.now}={}) {
+  const files=webFiles();
+  files.set('downloads/'+zipName, {file:path.resolve(__dirname,'../dist',zipName)});
   const cache=new Map(), use=[];
   let busy=0;
   const server=http.createServer(async(req,res)=>{
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Cross-Origin-Resource-Policy','same-origin');
-    res.setHeader('X-Frame-Options','DENY');
+    res.setHeader('X-Frame-Options','SAMEORIGIN');
     res.setHeader('Referrer-Policy','no-referrer');
     try {
       const port=server.address().port;
@@ -85,11 +82,16 @@ function createServer({query=queryZhihu, root=webRoot, now=Date.now}={}) {
       }
       if (!['GET','HEAD'].includes(req.method)) throw fail(405,'不支持此操作。');
       const name=target.pathname==='/'?'index.html':target.pathname.slice(1);
-      if (!assets.has(name)) throw fail(404,'文件不存在。');
-      let file=path.join(root,name);
-      if (name==='downloads/'+zipName && !fs.existsSync(file)) file=path.resolve(__dirname,'../dist',zipName);
-      let stat; try { stat=await fs.promises.stat(file); } catch { throw fail(404,'文件尚未准备好。'); }
+      const asset=files.get(name);
+      if (!asset) throw fail(404,'文件不存在。');
       res.setHeader('Content-Type',mime[path.extname(name)]);
+      if (!root && asset.content !== undefined) {
+        res.setHeader('Content-Length',Buffer.byteLength(asset.content));
+        res.end(req.method==='HEAD'?undefined:asset.content);
+        return;
+      }
+      const file=root ? path.join(root,name) : asset.file;
+      let stat; try { stat=await fs.promises.stat(file); } catch { throw fail(404,'文件尚未准备好。'); }
       res.setHeader('Content-Length',stat.size);
       if(name.endsWith('.zip'))res.setHeader('Content-Disposition','attachment; filename="'+zipName+'"');
       if(req.method==='HEAD')res.end();

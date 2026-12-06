@@ -36,7 +36,9 @@ node kanshan-desk/scripts/serve-web.cjs
 | 目录 | 内容 |
 | --- | --- |
 | [kanshan-desk](kanshan-desk/) | Electron 桌宠、手帐、本机服务、自动化测试与 Windows 打包脚本 |
-| [kanshan-showcase](kanshan-showcase/) | 可独立托管的静态网页版 |
+| [kanshan-showcase](kanshan-showcase/) | 浏览器宿主，负责本地存储、页面内桌宠、屏幕共享与模型连接 |
 | [kanshan-oauth](kanshan-oauth/) | 可选的知乎授权服务 Worker、数据库迁移与测试。部署者需自行配置知乎应用凭据 |
+
+手帐、快捷聊天和桌宠的页面及样式统一从 `kanshan-desk/ui` 加载。本地开发运行上面的服务，导出静态站点运行 `node kanshan-desk/scripts/build-web.cjs`，上传生成的 `kanshan-showcase/dist/` 全部内容即可。旧版网页手帐首次使用新版时会在同一浏览器、同一站点下读取。
 
 桌面测试在 `kanshan-desk` 目录运行 `npm test`。从源码制作 Windows ZIP 可运行 `scripts/package-windows.ps1`，用 `-RuntimeZip` 指向官方 Electron 45.5.0 Windows x64 压缩包。脚本会核对运行时 SHA-256。角色素材来自知乎黑客松赛事素材包。

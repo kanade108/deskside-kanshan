@@ -1,4 +1,5 @@
-const {complete} = require('./vision.cjs');
+(() => {
+'use strict';
 
 const modes = {
   summary:'直接回应主题。合并重复观点，写出最能帮助判断的结论、成立条件，以及有实际依据的差异。',
@@ -59,9 +60,9 @@ function parseResult(content,refs,asked) {
   return paragraphs.length ? {reply:paragraphs.join('\n\n'),questions} : null;
 }
 
-async function discussZhihu(row,mode,text,model,signal) {
+async function discuss(row,mode,text,signal,request) {
   const input=discussionInput(row,mode,text);
-  if (!model?.key || !model.config?.endpoint) throw new Error('请先在偏好设置的模型接口中连接聊天模型，再让看山参与讨论。');
+  if (!request) throw new Error('请先在偏好设置的模型接口中连接聊天模型，再让看山参与讨论。');
   const turns=row.discussion || [];
   const history=turns.slice(-6);
   const lastOpinion=turns.findLast(turn=>turn.mode==='opinion');
@@ -75,7 +76,7 @@ async function discussZhihu(row,mode,text,model,signal) {
     signal?.throwIfAborted();
     let content;
     try {
-      content=await complete({...model,signal,purpose:'知乎整理',json:true,maxTokens:attempt?2700:1800,messages});
+      content=await request({signal,purpose:'知乎整理',json:true,maxTokens:attempt?2700:1800,messages});
     } catch (error) {
       signal?.throwIfAborted();
       if (groundedReply) break;
@@ -94,4 +95,14 @@ async function discussZhihu(row,mode,text,model,signal) {
   throw new Error('模型回复的出处或追问未能通过核对。原始材料仍可查看，可以重试。');
 }
 
-module.exports={discussZhihu,discussionInput};
+if (typeof module==='object' && module.exports) {
+  const {complete}=require('./vision.cjs');
+  function discussZhihu(row,mode,text,model,signal) {
+    const request=model?.key && model.config?.endpoint ? options=>complete({...model,...options}):null;
+    return discuss(row,mode,text,signal,request);
+  }
+  module.exports={discussZhihu,discussionInput};
+} else {
+  window.kanshanZhihuDiscussion=discuss;
+}
+})();

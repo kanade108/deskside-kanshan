@@ -250,7 +250,9 @@ const desktopCommunity = (() => {
       item.append(choose);options.append(item);
     }
     const again=button(entries.length?'再找一批':'重新看看这个话题','textbtn',()=>nextSuggestions(row));
-    view.source.append(el('h2',entries.length?'选择一个问题':'这次没有更多问题'),options,again);
+    view.source.append(el('h2',entries.length?'选择一个问题':'这次没有更多问题'));
+    if (row.proposal.sourceDescription) view.source.append(el('p',row.proposal.sourceDescription,'community-meta'));
+    view.source.append(options,again);
   }
   const subject=row=>{
     const card=row.proposal;
@@ -332,6 +334,7 @@ const desktopCommunity = (() => {
         collapsible(body,more,3,'展开摘录','收起摘录');
         li.append(body,more);
       }
+      window.webCommunity?.appendSourceTools(li,entry);
       items.append(li);
     }
   }
